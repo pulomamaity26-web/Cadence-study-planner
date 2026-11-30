@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadence — Adaptive Study & Exam Planner</title>
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #eef2ff 0%, #f8fafc 45%, #e0f2fe 100%);
+      --surface: rgba(255, 255, 255, 0.86);
+      --surface-solid: #ffffff;
+      --border: rgba(148, 163, 184, 0.28);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --danger: #e11d48;
+      --success: #059669;
+    }
+    [data-theme="matcha"] {
+      --bg: linear-gradient(135deg, #ecfdf5 0%, #fafaf5 50%, #fef3c7 100%);
+      --accent: #047857;
+      --accent-soft: #d1fae5;
+    }
+    [data-theme="night"] {
+      --bg: radial-gradient(circle at top left, #1e1b4b 0%, #090d16 55%, #0f172a 100%);
+      --surface: rgba(15, 23, 42, 0.84);
+      --surface-solid: #0f172a;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      line-height: 1.5;
+    }
+    .sidebar {
+      width: 250px;
+      flex-shrink: 0;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; padding: 0 8px; }
+    .nav { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
+    .nav button, .btn {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s ease;
+      text-align: left;
+    }
+    .nav button { background: transparent; color: var(--muted); }
+    .nav button.active { background: var(--accent-soft); color: var(--accent); }
+    .nav button:hover { background: var(--border); color: var(--text); }
+    .main { flex: 1; padding: 24px 28px 88px; max-width: 1100px; margin: 0 auto; width: 100%; }
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; text-align: center; }
+    .btn-outline { background: var(--surface-solid); color: var(--text); border-color: var(--border); text-align: center; }
+    .btn-danger { background: #fff1f2; color: var(--danger); border-color: #fecdd3; }
+    [data-theme="night"] .btn-danger { background: rgba(225, 29, 72, 0.16); border-color: rgba(225, 29, 72, 0.35); }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .progress { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 8px; }
+    .progress > div { height: 100%; background: var(--accent); transition: width 0.25s; }
+    .task {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px; border: 1px solid var(--border); border-radius: 12px; margin-top: 10px;
+      background: var(--surface-solid);
+    }
+    .task.done { opacity: 0.62; text-decoration: line-through; }
+    .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .themes button { padding: 6px; font-size: 11px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; }
+    .themes button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    input, textarea, select {
+      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-solid); color: var(--text); font: inherit; font-size: 13px;
+    }
+    .chat-fab {
+      position: fixed; right: 22px; bottom: 22px; z-index: 40;
+      border-radius: 999px; padding: 12px 18px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+    }
+    .chat-box {
+      position: fixed; right: 22px; bottom: 76px; width: 340px; max-width: calc(100vw - 32px);
+      z-index: 40; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.3);
+    }
+    .chat-log { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+    .msg { padding: 8px 11px; border-radius: 10px; font-size: 12px; background: var(--border); }
+    .msg.user { background: var(--accent); color: #fff; align-self: flex-end; }
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); }
+      .nav { flex-direction: row; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body data-theme="aura">
+  <aside class="sidebar">
+    <div>
+      <div class="brand">Cadence</div>
+      <nav class="nav" id="nav"></nav>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">
+        <strong id="hud-rank">Level 1 · Explorer</strong> · <span id="hud-xp">0 XP</span>
+        <div class="progress"><div id="xp-bar" style="width:0%"></div></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin:10px 0 4px;">Studio Backdrop</div>
+      <div class="themes" id="themes"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="row" style="margin-bottom:16px;">
+      <div>
+        <h1 id="page-title" style="font-size:22px;font-weight:800;">Today's Study Plan</h1>
+        <p style="font-size:13px;color:var(--muted);" id="page-sub">Adaptive exam planner · MAKAUT &amp; Kolkata Prep</p>
+      </div>
+      <div class="row">
+        <button class="btn btn-outline" id="panic-toggle">Exam Panic Mode: OFF</button>
+        <button class="btn btn-primary" id="open-parser">+ Parse Syllabus</button>
+      </div>
+    </div>
+
+    <div id="view"></div>
+  </main>
+
+  <button class="btn btn-primary chat-fab" id="chat-toggle">AI Study Chat</button>
+  <div class="card chat-box" id="chat-box" style="display:none;">
+    <div class="row">
+      <strong>Cadence Study Chatbot</strong>
+      <button class="btn btn-outline" style="padding:3px 8px;" id="chat-close">Close</button>
+    </div>
+    <div class="chat-log" id="chat-log">
+      <div class="msg">Ask me to explain any algorithm, MAKAUT 5M/15M format, or revision strategy!</div>
+    </div>
+    <form id="chat-form" class="row" style="flex-wrap:nowrap;">
+      <input id="chat-input" placeholder="Ask a doubt (e.g. Dijkstra vs Bellman-Ford)..." />
+      <button class="btn btn-primary" type="submit">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cadence_singlefile_v1';
+    const TODAY = new Date().toISOString().slice(0, 10);
+    const addDays = (d, n) => {
+      const dt = new Date(d + 'T00:00:00');
+      dt.setDate(dt.getDate() + n);
+      return dt.toISOString().slice(0, 10);
+    };
+
+    const DEFAULT_STATE = {
+      theme: 'aura',
+      tab: 'today',
+      panicMode: false,
+      xp: 0,
+      undoTasks: null,
+      subjects: [
+        { id: 'cs301', code: 'CS 301', title: 'Design & Analysis of Algorithms', examDate: addDays(TODAY, 1), confidence: 3 },
+        { id: 'math240', code: 'MATH 240', title: 'Probability & Statistics', examDate: addDays(TODAY, 6), confidence: 4 },
+        { id: 'phys180', code: 'PHYS 180', title: 'Engineering Physics', examDate: addDays(TODAY, 10), confidence: 3 }
+      ],
+      tasks: [
+        { id: 't1', subject: 'CS 301', title: 'Dynamic Programming & Memoization', date: TODAY, mins: 45, weight: 10, highYield: true, done: false, formula: 'OPT(i,w) = max(OPT(i-1,w), val[i]+OPT(i-1,w-wt[i]))' },
+        { id: 't2', subject: 'CS 301', title: 'Graph Algorithms: Dijkstra & MST', date: TODAY, mins: 45, weight: 9, highYield: true, done: false, formula: 'O((V+E) log V) with Min-Heap; Bellman-Ford O(VE)' },
+        { id: 't3', subject: 'CS 301', title: 'Historical Asymptotic Notation Trivia', date: TODAY, mins: 30, weight: 3, highYield: false, done: false, formula: 'Big-O upper bound, Omega lower bound' },
+        { id: 't4', subject: 'MATH 240', title: 'Bayes Theorem & Conditional Probability', date: addDays(TODAY, 1), mins: 50, weight: 9, highYield: true, done: false, formula: 'P(A|B) = P(B|A)P(A) / P(B)' },
+        { id: 't5', subject: 'PHYS 180', title: 'Schrodinger Wave Equation', date: addDays(TODAY, 2), mins: 45, weight: 8, highYield: true, done: false, formula: 'i hbar dPsi/dt = (-hbar^2/2m nabla^2 + V)Psi' }
+      ],
+      solvedPyqs: [],
+      completedAssignments: [],
+      collegeFilter: 'All'
+    };
+
+    const PYQS = [
+      { id: 'p1', college: 'MAKAUT', paper: 'PCC-CS404 (2023)', q: 'Which algorithm finds shortest paths even with negative edge weights?', opts: ['Dijkstra', 'Bellman-Ford', 'Prim MST', 'Kruskal'], ans: 1, sol: 'Bellman-Ford relaxes all E edges V-1 times in O(VE) and detects negative cycles.' },
+      { id: 'p2', college: 'IEM', paper: 'IEM Autonomous (2024)', q: 'Master Theorem case for T(n) = 2T(n/2) + n:', opts: ['O(n)', 'O(n log n)', 'O(n^2)', 'O(log n)'], ans: 1, sol: 'a=2, b=2 -> n^(log_2 2) = n, matching f(n)=n -> Case 2 gives Theta(n log n).' },
+      { id: 'p3', college: 'UEM', paper: 'UEM Sem-4 (2023)', q: '0/1 Knapsack using DP takes time:', opts: ['O(nW)', 'O(n log n)', 'O(V+E)', 'O(W)'], ans: 0, sol: 'DP table of size n x W gives pseudo-polynomial O(nW) time.' },
+      { id: 'p4', college: 'Adamas', paper: 'Adamas Univ (2024)', q: 'Bayes denominator P(B) uses:', opts: ['Law of Total Probability', 'Central Limit Theorem', 'Chebyshev Bound', 'Markov Chain'], ans: 0, sol: 'P(B) = sum_i P(B|A_i)P(A_i).' },
+      { id: 'p5', college: 'Techno', paper: 'Techno Main (2023)', q: 'Time complexity of building a binary heap of n elements:', opts: ['O(n log n)', 'O(n)', 'O(log n)', 'O(n^2)'], ans: 1, sol: 'Bottom-up heapify sums n/2^h * h = O(n).' },
+      { id: 'p6', college: 'Heritage', paper: 'HITK Autonomy (2024)', q: 'Which problem is NP-Complete?', opts: ['BFS', '3-SAT', 'Merge Sort', 'Floyd-Warshall'], ans: 1, sol: 'Cook-Levin theorem establishes SAT and 3-SAT as NP-Complete.' }
+    ];
+
+    const STUDY_HUB = [
+      { id: 'sh1', topic: 'Dynamic Programming & Knapsack', subject: 'CS 301', videoTitle: 'Abdul Bari — 0/1 Knapsack DP', yt: 'https://www.youtube.com/results?search_query=Abdul+Bari+0+1+Knapsack+Dynamic+Programming', note: 'DP = Optimal Substructure + Overlapping Subproblems.\nTabulation avoids recursion stack overflow.\n0/1 Knapsack: dp[i][w] = max(dp[i-1][w], val[i] + dp[i-1][w-wt[i]]).', assignQ: 'Compare memoization vs tabulation with time & space complexity.', keywords: ['memoization', 'tabulation', 'table', 'stack', 'o(nw)'] },
+      { id: 'sh2', topic: 'Shortest Paths & MST', subject: 'CS 301', videoTitle: 'Gate Smashers — Dijkstra & Bellman-Ford', yt: 'https://www.youtube.com/results?search_query=Gate+Smashers+Dijkstra+Bellman+Ford', note: 'Dijkstra: Greedy, non-negative weights only, O((V+E)log V).\nBellman-Ford: DP edge relaxation V-1 times, handles negative edges.', assignQ: 'Why does Dijkstra fail on negative edges while Bellman-Ford succeeds?', keywords: ['negative', 'greedy', 'relax', 'cycle'] },
+      { id: 'sh3', topic: 'Bayes Theorem & Distributions', subject: 'MATH 240', videoTitle: 'Gajendra Purohit — Bayes Theorem', yt: 'https://www.youtube.com/results?search_query=Gajendra+Purohit+Bayes+Theorem', note: 'Posterior = (Likelihood * Prior) / Evidence.\nNormal PDF: mean = median = mode.', assignQ: 'State Bayes Theorem and define prior vs posterior probability.', keywords: ['prior', 'posterior', 'likelihood', 'conditional'] }
+    ];
+
+    let state = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.tasks)) return saved;
+      } catch {}
+      return structuredClone(DEFAULT_STATE);
+    })();
+
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const addXp = (pts) => { state.xp = Math.max(0, state.xp + pts); save(); renderHud(); };
+
+    const TABS = [
+      ['today', "Today's Plan"],
+      ['hub', 'Videos, Notes & Assignments'],
+      ['pyq', 'MAKAUT & Kolkata PYQs'],
+      ['tutor', 'AI Tutor & Parser']
+    ];
+
+    function renderHud() {
+      document.body.dataset.theme = state.theme;
+      const level = Math.floor(state.xp / 150) + 1;
+      const pct = Math.round(((state.xp % 150) / 150) * 100);
+      document.getElementById('hud-rank').textContent = `Level ${level} · Scholar`;
+      document.getElementById('hud-xp').textContent = `${state.xp} XP`;
+      document.getElementById('xp-bar').style.width = `${pct}%`;
+      const pBtn = document.getElementById('panic-toggle');
+      pBtn.textContent = `Exam Panic Mode: ${state.panicMode ? 'ON (48h High-Yield)' : 'OFF'}`;
+      pBtn.className = `btn ${state.panicMode ? 'btn-danger' : 'btn-outline'}`;
+    }
+
+    function renderNav() {
+      document.getElementById('nav').innerHTML = TABS.map(([id, label]) =>
+        `<button class="${state.tab === id ? 'active' : ''}" onclick="setTab('${id}')">${label}</button>`
+      ).join('');
+      document.getElementById('themes').innerHTML = ['aura', 'matcha', 'night'].map(t =>
+        `<button class="${state.theme === t ? 'active' : ''}" onclick="setTheme('${t}')">${t[0].toUpperCase() + t.slice(1)}</button>`
+      ).join('');
+      const current = TABS.find(x => x[0] === state.tab);
+      document.getElementById('page-title').textContent = current ? current[1] : 'Cadence';
+    }
+
+    window.setTab = (id) => { state.tab = id; save(); render(); };
+    window.setTheme = (t) => { state.theme = t; save(); renderHud(); renderNav(); };
+    window.toggleTask = (id) => {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      addXp(t.done ? 60 : -60);
+      render();
+    };
+    window.missedDay = () => {
+      state.undoTasks = structuredClone(state.tasks);
+      const nextDay = addDays(TODAY, 1);
+      let moved = 0;
+      state.tasks.forEach(t => { if (t.date === TODAY && !t.done) { t.date = nextDay; moved++; } });
+      save();
+      render(moved ? `Redistributed ${moved} pending tasks to ${nextDay} without guilt.` : 'No pending tasks today to move.');
+    };
+    window.undoRecal = () => {
+      if (!state.undoTasks) return;
+      state.tasks = state.undoTasks;
+      state.undoTasks = null;
+      save();
+      render('Restored previous schedule.');
+    };
+    window.downloadNote = (id) => {
+      const item = STUDY_HUB.find(x => x.id === id);
+      if (!item) return;
+      const blob = new Blob([`${item.subject} — ${item.topic}\n${'='.repeat(40)}\n\n${item.note}\n`], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${item.subject.replace(/\s+/g, '_')}_${item.id}_notes.txt`;
+      a.click();
+      addXp(25);
+    };
+    window.answerMcq = (pid, idx) => {
+      const p = PYQS.find(x => x.id === pid);
+      if (!p) return;
+      if (idx === p.ans && !state.solvedPyqs.includes(pid)) {
+        state.solvedPyqs.push(pid);
+        addXp(35);
+      }
+      render(idx === p.ans ? `Correct! +35 XP · ${p.sol}` : `Not quite — Hint: ${p.sol}`);
+    };
+    window.gradeAssign = (id) => {
+      const item = STUDY_HUB.find(x => x.id === id);
+      const val = (document.getElementById('ans-' + id)?.value || '').toLowerCase();
+      const hits = item.keywords.filter(k => val.includes(k)).length;
+      const score = Math.min(10, Math.max(3, Math.round((hits / item.keywords.length) * 10)));
+      if (!state.completedAssignments.includes(id)) {
+        state.completedAssignments.push(id);
+        addXp(50);
+      }
+      document.getElementById('grade-' + id).innerHTML = `<span class="pill">Score: ${score}/10 · +50 XP</span>`;
+    };
+
+    function render(bannerMsg = '') {
+      renderHud();
+      renderNav();
+      const v = document.getElementById('view');
+      const notice = bannerMsg ? `<div class="card" style="border-color:var(--accent);"><strong>Update:</strong> ${bannerMsg}</div>` : '';
+
+      if (state.tab === 'today') {
+        const visible = state.tasks.filter(t => (!state.panicMode || t.highYield));
+        const todayTasks = visible.filter(t => t.date === TODAY);
+        const doneCount = todayTasks.filter(t => t.done).length;
+        v.innerHTML = `${notice}
+          <div class="grid">
+            <div class="card">
+              <div style="font-size:12px;color:var(--muted);">Today's Progress</div>
+              <div style="font-size:24px;font-weight:800;">${doneCount} / ${todayTasks.length} blocks</div>
+              <div class="progress"><div style="width:${todayTasks.length ? Math.round((doneCount / todayTasks.length) * 100) : 100}%"></div></div>
+            </div>
+            <div class="card row">
+              <div>
+                <strong>Fell behind today?</strong>
+                <div style="font-size:12px;color:var(--muted);">Move pending tasks to upcoming days.</div>
+              </div>
+              <div class="row">
+                ${state.undoTasks ? `<button class="btn btn-outline" onclick="undoRecal()">Undo</button>` : ''}
+                <button class="btn btn-primary" onclick="missedDay()">Missed a Day</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row"><strong>Study Queue ${state.panicMode ? '(High-Yield Panic Filter Active)' : ''}</strong><span class="pill">${visible.length} total scheduled</span></div>
+            ${visible.map(t => `
+              <div class="task ${t.done ? 'done' : ''}">
+                <div>
+                  <div style="font-weight:600;font-size:14px;">${t.title}</div>
+                  <div style="font-size:12px;color:var(--muted);">${t.subject} · ${t.date} · ${t.mins}m · Weight ${t.weight}/10 · <code>${t.formula}</code></div>
+                </div>
+                <button class="btn ${t.done ? 'btn-outline' : 'btn-primary'}" onclick="toggleTask('${t.id}')">${t.done ? 'Undo' : 'Complete (+60 XP)'}</button>
+              </div>
+            `).join('')}
+          </div>`;
+      } else if (state.tab === 'hub') {
+        v.innerHTML = `${notice}<div class="grid">${STUDY_HUB.map(item => `
+          <div class="card">
+            <span class="pill">${item.subject}</span>
+            <h3 style="margin:8px 0 4px;font-size:16px;">${item.topic}</h3>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Video: ${item.videoTitle}</p>
+            <div class="row" style="margin-bottom:12px;">
+              <a class="btn btn-outline" href="${item.yt}" target="_blank" rel="noreferrer" style="text-decoration:none;">Watch on YouTube</a>
+              <button class="btn btn-primary" onclick="downloadNote('${item.id}')">Download Notes</button>
+            </div>
+            <pre style="white-space:pre-wrap;font-size:12px;background:var(--border);padding:10px;border-radius:10px;margin-bottom:10px;">${item.note}</pre>
+            <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Assignment: ${item.assignQ}</div>
+            <textarea id="ans-${item.id}" rows="2" placeholder="Write your short answer..."></textarea>
+            <div class="row" style="margin-top:8px;">
+              <button class="btn btn-outline" onclick="gradeAssign('${item.id}')">Submit &amp; Check</button>
+              <div id="grade-${item.id}">${state.completedAssignments.includes(item.id) ? '<span class="pill">Completed</span>' : ''}</div>
+            </div>
+          </div>
+        `).join('')}</div>`;
+      } else if (state.tab === 'pyq') {
+        const colleges = ['All', 'MAKAUT', 'IEM', 'UEM', 'Adamas', 'Techno', 'Heritage'];
+        const list = PYQS.filter(p => state.collegeFilter === 'All' || p.college === state.collegeFilter);
+        v.innerHTML = `${notice}
+          <div class="card row">
+            <strong>Filter College / University:</strong>
+            <div class="row">${colleges.map(c => `<button class="btn ${state.collegeFilter === c ? 'btn-primary' : 'btn-outline'}" onclick="state.collegeFilter='${c}';save();render()">${c}</button>`).join('')}</div>
+          </div>
+          ${list.map(p => `
+            <div class="card">
+              <div class="row"><span class="pill">${p.college} · ${p.paper}</span>${state.solvedPyqs.includes(p.id) ? '<span class="pill">Solved</span>' : ''}</div>
+              <p style="font-weight:600;margin:10px 0;">${p.q}</p>
+              <div class="grid">${p.opts.map((o, i) => `<button class="btn btn-outline" onclick="answerMcq('${p.id}',${i})">${o}</button>`).join('')}</div>
+            </div>
+          `).join('')}`;
+      } else {
+        v.innerHTML = `${notice}
+          <div class="card">
+            <h3 style="margin-bottom:8px;">Syllabus Text Parser -> Auto-Schedule</h3>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Paste syllabus module titles (one per line) to add weighted study blocks immediately.</p>
+            <input id="p-sub" placeholder="Course Code (e.g. CS 501)" style="margin-bottom:8px;" />
+            <textarea id="p-txt" rows="4" placeholder="Module 1: Finite Automata & DFA&#10;Module 2: Context-Free Grammars&#10;Module 3: Turing Machines"></textarea>
+            <button class="btn btn-primary" style="margin-top:10px;" onclick="parseSyllabus()">Generate Tasks</button>
+          </div>`;
+      }
+    }
+
+    window.parseSyllabus = () => {
+      const code = (document.getElementById('p-sub').value || 'NEW 101').trim();
+      const lines = (document.getElementById('p-txt').value || '').split('\n').map(s => s.trim()).filter(Boolean);
+      if (!lines.length) return;
+      lines.forEach((line, i) => {
+        state.tasks.unshift({
+          id: 'u-' + Date.now() + '-' + i,
+          subject: code,
+          title: line,
+          date: addDays(TODAY, i % 3),
+          mins: 45,
+          weight: Math.max(5, 10 - i),
+          highYield: i < 2,
+          done: false,
+          formula: 'Key concept summary from ' + code
+        });
+      });
+      state.tab = 'today';
+      save();
+      render(`Added ${lines.length} study blocks for ${code}!`);
+    };
+
+    document.getElementById('panic-toggle').onclick = () => { state.panicMode = !state.panicMode; save(); render(); };
+    document.getElementById('open-parser').onclick = () => { state.tab = 'tutor'; save(); render(); };
+    document.getElementById('chat-toggle').onclick = () => { const b = document.getElementById('chat-box'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
+    document.getElementById('chat-close').onclick = () => { document.getElementById('chat-box').style.display = 'none'; };
+    document.getElementById('chat-form').onsubmit = (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      const q = inp.value.trim();
+      if (!q) return;
+      const log = document.getElementById('chat-log');
+      log.innerHTML += `<div class="msg user">${q.replace(/</g, '&lt;')}</div>`;
+      const low = q.toLowerCase();
+      let reply = 'Tip: Break this topic into 1 core formula, 1 dry-run example, and 2 MAKAUT PYQs for maximum retention.';
+      if (low.includes('dijkstra') || low.includes('bellman')) reply = 'Dijkstra uses a greedy min-heap O((V+E)log V) for non-negative edges; Bellman-Ford relaxes all edges V-1 times in O(VE) and handles negative weights.';
+      else if (low.includes('dp') || low.includes('knapsack')) reply = 'Dynamic Programming applies when subproblems overlap and optimal substructure holds. Use a 2D table dp[i][w] for 0/1 Knapsack.';
+      else if (low.includes('bayes')) reply = 'Bayes Theorem: P(A|B) = P(B|A)P(A) / P(B), where P(B) expands via Law of Total Probability.';
+      log.innerHTML += `<div class="msg">${reply}</div>`;
+      inp.value = '';
+      log.scrollTop = log.scrollHeight;
+    };
+
+    render();
+  </script>
+</body>
+</html>
