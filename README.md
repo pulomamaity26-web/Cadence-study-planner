@@ -13,7 +13,8 @@ A lightweight, zero-dependency adaptive study planner and exam prep dashboard bu
 Engineered inside a single, zero-dependency `index.html` file, Cadence runs offline in any browser, loads instantaneously on any static hosting platform, and keeps your entire study progress saved locally on your device.
 
 ### Live App
-> **Try Cadence Live:** `https://<your-username>.github.io/cadence-study-planner/` *(Update with your live GitHub Pages or Netlify URL)*
+> **Try Cadence Live:** ### Live App
+> **Try Cadence Live:** [https://cadencestudyplanner.vercel.app](https://cadencestudyplanner.vercel.app)
 
 ---
 
